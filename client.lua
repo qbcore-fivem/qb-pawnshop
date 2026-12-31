@@ -82,10 +82,7 @@ RegisterNetEvent('qb-pawnshop:client:openMenu', function()
                     header = Lang:t('info.sell'),
                     txt = Lang:t('info.sell_pawn'),
                     params = {
-                        event = 'qb-pawnshop:client:openPawn',
-                        args = {
-                            items = Config.PawnItems
-                        }
+                        event = 'qb-pawnshop:client:openPawn'
                     }
                 }
             }
@@ -128,10 +125,7 @@ RegisterNetEvent('qb-pawnshop:client:openMenu', function()
                 header = Lang:t('info.sell'),
                 txt = Lang:t('info.sell_pawn'),
                 params = {
-                    event = 'qb-pawnshop:client:openPawn',
-                    args = {
-                        items = Config.PawnItems
-                    }
+                    event = 'qb-pawnshop:client:openPawn'
                 }
             }
         }
@@ -164,8 +158,8 @@ RegisterNetEvent('qb-pawnshop:client:openMenu', function()
     end
 end)
 
-RegisterNetEvent('qb-pawnshop:client:openPawn', function(data)
-    QBCore.Functions.TriggerCallback('qb-pawnshop:server:getInv', function(inventory)
+RegisterNetEvent('qb-pawnshop:client:openPawn', function()
+    QBCore.Functions.TriggerCallback('qb-pawnshop:server:getInv', function(inventory, pawnItems)
         local PlyInv = inventory
         local pawnMenu = {
             {
@@ -174,16 +168,15 @@ RegisterNetEvent('qb-pawnshop:client:openPawn', function(data)
             }
         }
         for _, v in pairs(PlyInv) do
-            for i = 1, #data.items do
-                if v.name == data.items[i].item then
+            for i = 1, #pawnItems do
+                if v.name == pawnItems[i].item then
                     pawnMenu[#pawnMenu + 1] = {
                         header = sharedItems[v.name].label,
-                        txt = Lang:t('info.sell_items', { value = data.items[i].price }),
+                        txt = Lang:t('info.sell_items', { value = pawnItems[i].price }),
                         params = {
                             event = 'qb-pawnshop:client:pawnitems',
                             args = {
                                 label = sharedItems[v.name].label,
-                                price = data.items[i].price,
                                 name = v.name,
                                 amount = v.amount
                             }
@@ -261,7 +254,7 @@ RegisterNetEvent('qb-pawnshop:client:pawnitems', function(item)
 
         if tonumber(sellingItem.amount) > 0 then
             if tonumber(sellingItem.amount) <= item.amount then
-                TriggerServerEvent('qb-pawnshop:server:sellPawnItems', item.name, sellingItem.amount, item.price)
+                TriggerServerEvent('qb-pawnshop:server:sellPawnItems', item.name, sellingItem.amount)
             else
                 QBCore.Functions.Notify(Lang:t('error.no_items'), 'error')
             end

@@ -17,30 +17,39 @@ local function exploitBan(id, reason)
     DropPlayer(id, 'You were permanently banned by the server for: Exploiting')
 end
 
-RegisterNetEvent('qb-pawnshop:server:sellPawnItems', function(itemName, itemAmount, itemPrice)
+local function getPawnPrice(itemName)
+    for _, pawnItem in pairs(Config.PawnItems) do
+        if pawnItem.item == itemName then return pawnItem.price end
+    end
+end
+
+RegisterNetEvent('qb-pawnshop:server:sellPawnItems', function(itemName, itemAmount)
     local src = source
     local Player = exports['qb-core']:GetPlayer(src)
-    local totalPrice = (tonumber(itemAmount) * itemPrice)
+    if not Player then return end
+    local price = getPawnPrice(itemName)
+    itemAmount = tonumber(itemAmount)
+    if not price or not itemAmount or itemAmount <= 0 or itemAmount % 1 ~= 0 then return end
+    local totalPrice = itemAmount * price
     local playerCoords = GetEntityCoords(GetPlayerPed(src))
-    local dist
+    local isNearPawnshop = false
     for _, value in pairs(Config.PawnLocation) do
-        dist = #(playerCoords - value.coords)
-        if #(playerCoords - value.coords) < 2 then
-            dist = #(playerCoords - value.coords)
+        if #(playerCoords - value.coords) <= 5 then
+            isNearPawnshop = true
             break
         end
     end
-    if dist > 5 then
+    if not isNearPawnshop then
         exploitBan(src, 'sellPawnItems Exploiting')
         return
     end
-    if exports['qb-inventory']:RemoveItem(src, itemName, tonumber(itemAmount), false, 'qb-pawnshop:server:sellPawnItems') then
+    if exports['qb-inventory']:RemoveItem(src, itemName, itemAmount, false, 'qb-pawnshop:server:sellPawnItems') then
         if Config.BankMoney then
             Player.AddMoney('bank', totalPrice, 'qb-pawnshop:server:sellPawnItems')
         else
             Player.AddMoney('cash', totalPrice, 'qb-pawnshop:server:sellPawnItems')
         end
-        TriggerClientEvent('QBCore:Notify', src, Lang:t('success.sold', { value = tonumber(itemAmount), value2 = sharedItems[itemName].label, value3 = totalPrice }), 'success')
+        TriggerClientEvent('QBCore:Notify', src, Lang:t('success.sold', { value = itemAmount, value2 = sharedItems[itemName].label, value3 = totalPrice }), 'success')
         TriggerClientEvent('qb-inventory:client:ItemBox', src, sharedItems[itemName], 'remove')
     else
         TriggerClientEvent('QBCore:Notify', src, Lang:t('error.no_items'), 'error')
@@ -96,5 +105,5 @@ end)
 QBCore.Functions.CreateCallback('qb-pawnshop:server:getInv', function(source, cb)
     local Player = exports['qb-core']:GetPlayer(source)
     local inventory = Player.PlayerData.items
-    return cb(inventory)
+    return cb(inventory, Config.PawnItems)
 end)
